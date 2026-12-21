@@ -1,0 +1,65 @@
+# DPO 止崩与防风格坍缩对齐配置（SSOT 口径锁定）
+# 关键调参记录：
+# - beta: 0.25（由初始 0.1 调优而来，增强 KL 约束以防策略模型偏离 SFT 分布）
+# - learning_rate: 5e-7（由初始 1e-6 减半止崩，缓解中后期奖励发散与重复输出）
+# - num_train_epochs: 1（单轮收敛，避免多轮过度 RL 引发 Narrative Flattening 风格坍缩）
+# - length_normalization: true（消除 DPO 偏好长文本的 Reward Hacking；注：切换 per-token 口径时需同步重调 beta）
+# - sft_loss_weight: 0.1（RPO 风格 NLL 辅助锚定项，抑制 Chosen/Rejected Logp 同步塌陷）
+# - lora_dropout: 0.0（配合 precompute_ref_log_probs=true，消除 step-0 eval vs train dropout KL 噪声）
+
+model:
+  base_model_name_or_path: "Qwen/Qwen2.5-7B-Instruct"
+  sft_adapter_path: "outputs/sft_qwen7b_lora"
+  torch_dtype: "bfloat16"
+
+lora:
+  r: 16
+  lora_alpha: 32
+  # 设为 0.0 配合离线预计算 ref logps，确保 step-0 |policy_logp - ref_logp| < 1e-3
+  lora_dropout: 0.0
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+
+data:
+  input_file: "data/sample_20.jsonl"
+  max_prompt_length: 512
+  max_length: 1024
+  min_chosen_rejected_len_ratio: 0.75
+  max_chosen_rejected_len_ratio: 1.25
+  include_safety_boundary_pairs: true
+
+dpo:
+  # 由 0.1 调优至 0.25，抑制 KL 漂移与模板化塌缩
+  beta: 0.25
+  # 开启 Length Normalization（归一化序列平均 logp，防止模型通过拉长篇幅刷高隐式奖励）
+  length_normalization: true
+  loss_type: "sigmoid"
+  # 离线预计算 ref logps（单步省 ~20%~25% FLOPs，并确保锚定 Merge 后的 SFT 权重而非 Base）
+  precompute_ref_log_probs: true
+  # RPO / NLL 辅助锚定权重：防止 DPO 训练中出现 Chosen 与 Rejected 似然同步下降
+  sft_loss_weight: 0.10
+  # 三维训练稳定性监控阈值
+  kl_collapse_threshold: 12.0
+  chosen_logp_drop_threshold: -2.5
+  reward_margin_ceiling: 8.0
+
+training:
+  output_dir: "outputs/dpo_qwen7b_stable"
+  # 严格单轮训练，防止过度对齐导致不同商品评测塌缩为同一口吻（Narrative Flattening）
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  # 由 1e-6 减半至 5e-7 止崩
+  learning_rate: 5.0e-7
+  lr_scheduler_type: "cosine"
+  # 延长 Warmup，平滑初期偏好梯度冲击
+  warmup_ratio: 0.15
+  max_grad_norm: 0.5
+  logging_steps: 5
+  save_strategy: "steps"
+  save_steps: 50
+  bf16: true
+  seed: 42
