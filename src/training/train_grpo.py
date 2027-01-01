@@ -245,6 +245,7 @@ def run_live_training(cfg: Dict[str, Any]) -> None:
         peft_config=lora_cfg,
     )
     trainer.train()
+    trainer.save_state()
     trainer.save_model(tr["output_dir"])
 
 

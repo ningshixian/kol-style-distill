@@ -101,9 +101,9 @@ def run_gpu_ablation(data_file: str, output_path: Path) -> Dict[str, Any]:
     _write_temp_dpo_collapse_config(Path("configs/dpo_qwen7b_stable.yaml"), data_file, collapse_cfg)
 
     commands = [
-        [py, "-m", "src.training.train_sft", "--config", "configs/sft_qwen7b_lora.yaml", "--mode", "live"],
-        [py, "-m", "src.training.train_dpo", "--config", str(collapse_cfg), "--mode", "live"],
-        [py, "-m", "src.training.train_dpo", "--config", "configs/dpo_qwen7b_stable.yaml", "--mode", "live"],
+        [py, "-m", "src.training.train_sft", "--config", "configs/sft_qwen7b_lora.yaml"],
+        [py, "-m", "src.training.train_dpo", "--config", str(collapse_cfg)],
+        [py, "-m", "src.training.train_dpo", "--config", "configs/dpo_qwen7b_stable.yaml"],
         [py, "-m", "src.training.train_grpo", "--config", "configs/grpo_qwen7b_rubric.yaml", "--mode", "live"],
     ]
     for cmd in commands:

@@ -374,6 +374,7 @@ def run_live_training(cfg: Dict[str, Any], repo_root: Path) -> None:
         callbacks=[monitor],
     )
     trainer.train()
+    trainer.save_state()
     trainer.save_model(tcfg["output_dir"])
 
 

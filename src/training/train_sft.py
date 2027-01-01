@@ -248,6 +248,7 @@ def run_live_training(cfg: Dict[str, Any], repo_root: Path) -> None:
         data_collator=collator,
     )
     trainer.train()
+    trainer.save_state()
     model.save_pretrained(tcfg["output_dir"])
 
 
