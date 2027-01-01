@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight test dependencies (CPU-only PyTorch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest pyyaml
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+
+      - name: Run full unit test suite (24 tests)
+        env:
+          PYTHONPATH: "."
+        run: pytest tests/ -v
+
+      - name: Run end-to-end --dry-run pipeline smokes (V2 + V3)
+        env:
+          PYTHONPATH: "."
+        run: |
+          python -m src.data_pipeline.semantic_decouple --input data/sample_20.jsonl --dry-run
+          python -m src.data_pipeline.clean_and_verify --input data/sample_20.jsonl --dry-run
+          python -m src.data_pipeline.build_dpo_pairs --input data/sample_20.jsonl --dry-run
+          python -m src.training.train_sft --config configs/sft_qwen7b_lora.yaml --dry-run
+          python -m src.training.train_dpo --config configs/dpo_qwen7b_stable.yaml --dry-run
+          python -m src.training.train_grpo --config configs/grpo_qwen7b_rubric.yaml --mode dry-run
+          python -m src.feature_extraction.slop_profiler --input data/sample_20.jsonl --top-k 10
+          python -m src.evaluation.objective_metrics --input data/sample_20.jsonl --dry-run
+          python -m src.evaluation.judge_sbs --input data/sample_20.jsonl --dry-run
+          python -m src.evaluation.elo_leaderboard --input data/sample_20.jsonl --dry-run
+          python -m src.experiments.steering_baseline --mode dry-run
+
+      - name: SSOT stale-number redline check
+        run: |
+          ! grep -rnE "1\.5万|5万|72%" README.md configs/ docs/ src/ tests/

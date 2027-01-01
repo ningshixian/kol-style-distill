@@ -1,5 +1,9 @@
 # kol-style-distill：社媒 KOL 文风蒸馏与去 AI 味后训练工程闭环
 
+[![CI](https://github.com/ningshixian/kol-style-distill/actions/workflows/ci.yml/badge.svg)](https://github.com/ningshixian/kol-style-distill/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
+![Base Model](https://img.shields.io/badge/base-Qwen2.5--7B--Instruct-purple.svg)
+
 > **合规与复现声明**：真实业务语料、线上 KOL 数据与生产模型权重因合规原因未公开；本仓库提供完整脱敏后的端到端工程管线（数据解耦 → 受控 SFT → SPIN-DPO 止崩对齐 → 四维客观与双盲 SBS 评测）、锁死超参配置与 **20 条完全虚构的消费/科技合成样例**（[`data/sample_20.jsonl`](data/sample_20.jsonl)），支持在纯 CPU 环境下零 API 消耗一键 `--dry-run` 复现与单元测试验收。
 >
 > **指标口径说明**：后文提及的生产级效果提升（**61% → 86%**）为**内部 16K 私有数据集实测结果**；本地 20 条合成样例的 `--dry-run` 输出仅用于验证代码逻辑、掩码边界与评测链路正确性，不代表生产跑分。
