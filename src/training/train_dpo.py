@@ -336,9 +336,11 @@ def run_live_training(cfg: Dict[str, Any], repo_root: Path) -> None:
         ]
     )
 
+    import inspect
+
     tcfg = cfg["training"]
     dcfg = cfg["dpo"]
-    dpo_args = DPOConfig(
+    dpo_kwargs: Dict[str, Any] = dict(
         output_dir=tcfg["output_dir"],
         beta=float(dcfg["beta"]),
         loss_type=dcfg.get("loss_type", "sigmoid"),
@@ -360,6 +362,12 @@ def run_live_training(cfg: Dict[str, Any], repo_root: Path) -> None:
         fp16=bool(tcfg.get("fp16", not bool(tcfg.get("bf16", True)))),
         seed=int(tcfg.get("seed", 42)),
     )
+    dpo_params = inspect.signature(DPOConfig.__init__).parameters
+    if "warmup_ratio" not in dpo_params:
+        wr = dpo_kwargs.pop("warmup_ratio", 0.15)
+        if "warmup_steps" in dpo_params:
+            dpo_kwargs["warmup_steps"] = wr
+    dpo_args = DPOConfig(**{k: v for k, v in dpo_kwargs.items() if k in dpo_params})
 
     monitor = KLCollapseMonitorCallback(
         kl_threshold=float(dcfg.get("kl_collapse_threshold", 12.0)),

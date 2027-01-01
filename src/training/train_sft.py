@@ -223,8 +223,10 @@ def run_live_training(cfg: Dict[str, Any], repo_root: Path) -> None:
     ]
     train_ds = Dataset.from_list(encoded)
 
+    import inspect
+
     tcfg = cfg["training"]
-    args = TrainingArguments(
+    ta_kwargs: Dict[str, Any] = dict(
         output_dir=tcfg["output_dir"],
         num_train_epochs=float(tcfg["num_train_epochs"]),
         per_device_train_batch_size=int(tcfg["per_device_train_batch_size"]),
@@ -242,6 +244,12 @@ def run_live_training(cfg: Dict[str, Any], repo_root: Path) -> None:
         seed=int(tcfg.get("seed", 42)),
         remove_unused_columns=False,
     )
+    ta_params = inspect.signature(TrainingArguments.__init__).parameters
+    if "warmup_ratio" not in ta_params:
+        wr = ta_kwargs.pop("warmup_ratio", 0.05)
+        if "warmup_steps" in ta_params:
+            ta_kwargs["warmup_steps"] = wr
+    args = TrainingArguments(**{k: v for k, v in ta_kwargs.items() if k in ta_params})
 
     # 开启 Packing 时走 HF 原生 DataCollatorWithFlattening（与 FA2 varlen 严格对齐）
     collator: Any = (

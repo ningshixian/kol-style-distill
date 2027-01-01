@@ -214,9 +214,11 @@ def run_live_training(cfg: Dict[str, Any]) -> None:
         task_type="CAUSAL_LM",
     )
 
+    import inspect
+
     tr = cfg["training"]
     grpo_cfg = cfg["grpo"]
-    args = GRPOConfig(
+    grpo_kwargs: Dict[str, Any] = dict(
         output_dir=tr["output_dir"],
         num_train_epochs=float(tr["num_train_epochs"]),
         per_device_train_batch_size=int(tr["per_device_train_batch_size"]),
@@ -236,6 +238,12 @@ def run_live_training(cfg: Dict[str, Any]) -> None:
         temperature=float(grpo_cfg.get("temperature", 0.85)),
         seed=int(tr.get("seed", 42)),
     )
+    grpo_params = inspect.signature(GRPOConfig.__init__).parameters
+    if "warmup_ratio" not in grpo_params:
+        wr = grpo_kwargs.pop("warmup_ratio", 0.10)
+        if "warmup_steps" in grpo_params:
+            grpo_kwargs["warmup_steps"] = wr
+    args = GRPOConfig(**{k: v for k, v in grpo_kwargs.items() if k in grpo_params})
 
     reward_funcs = make_trl_reward_funcs(build_reward_config(cfg))
     trainer = GRPOTrainer(
