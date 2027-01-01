@@ -357,6 +357,7 @@ def run_live_training(cfg: Dict[str, Any], repo_root: Path) -> None:
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
         bf16=bool(tcfg.get("bf16", True)),
+        fp16=bool(tcfg.get("fp16", not bool(tcfg.get("bf16", True)))),
         seed=int(tcfg.get("seed", 42)),
     )
 

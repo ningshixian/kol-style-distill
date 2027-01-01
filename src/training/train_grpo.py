@@ -196,9 +196,10 @@ def run_live_training(cfg: Dict[str, Any]) -> None:
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
+    use_bf16 = bool(cfg["training"].get("bf16", True))
     model = AutoModelForCausalLM.from_pretrained(
         base_id,
-        torch_dtype=torch.bfloat16,
+        torch_dtype=torch.bfloat16 if use_bf16 else torch.float16,
         trust_remote_code=True,
     )
     init_adapter = cfg["model"].get("init_adapter_path")
@@ -226,7 +227,8 @@ def run_live_training(cfg: Dict[str, Any]) -> None:
         max_grad_norm=float(tr["max_grad_norm"]),
         logging_steps=int(tr["logging_steps"]),
         save_steps=int(tr["save_steps"]),
-        bf16=bool(tr.get("bf16", True)),
+        bf16=use_bf16,
+        fp16=bool(tr.get("fp16", not use_bf16)),
         num_generations=int(grpo_cfg["num_generations"]),
         beta=float(grpo_cfg["beta"]),
         max_prompt_length=int(cfg["data"]["max_prompt_length"]),
