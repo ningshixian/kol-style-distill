@@ -1,0 +1,63 @@
+# Hybrid Rubric-GRPO 在线强化学习对齐配置（V3 演进：RLVR + Rubrics as Rewards）
+# 设计要点：
+# - 复用 SFT/DPO 合并权重作为策略与 Reference 初始点，避免从 Base 冷启动探索效率低
+# - 复合奖励 = 确定性事实保真 Hard Gate + 去 AI 味差分惩罚 + 风格指纹分布对齐 + 实例级动态 Rubric
+# - 事实幻觉触发门控乘子（fact_gate_multiplier=0.20），防止模型通过编造夸张体验刷高风格分
+# - 采用 DeepSeek-R1 / TRL 口径的非负无偏 KL 近似：exp(ref - pol) - (ref - pol) - 1
+
+model:
+  base_model_name_or_path: "Qwen/Qwen2.5-7B-Instruct"
+  init_adapter_path: "outputs/dpo_qwen7b_stable"
+  torch_dtype: "bfloat16"
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+
+data:
+  input_file: "data/sample_20.jsonl"
+  max_prompt_length: 512
+  max_completion_length: 256
+
+grpo:
+  num_generations: 4
+  beta: 0.04
+  epsilon: 0.20
+  temperature: 0.85
+  top_p: 0.95
+  scale_rewards: true
+  # 复合奖励权重（总和 1.0）
+  reward_weights:
+    factual: 0.35
+    deai: 0.25
+    style_rhythm: 0.20
+    rubric: 0.20
+  # 事实保真硬门控与长度偏置防线
+  fact_gate:
+    min_retention: 0.85
+    max_hallucination_rate: 0.25
+    fail_multiplier: 0.20
+  length_guard:
+    min_ratio: 0.65
+    max_ratio: 1.35
+    penalty: 0.15
+
+training:
+  output_dir: "outputs/grpo_qwen7b_rubric"
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  learning_rate: 1.0e-6
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.10
+  max_grad_norm: 0.5
+  logging_steps: 5
+  save_steps: 50
+  bf16: true
+  seed: 42

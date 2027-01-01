@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, replace
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from src.data_pipeline.clean_and_verify import verify_bidirectional_fidelity
+from src.feature_extraction.style_fingerprint import _COMPILED_AI_CLICHES
 from src.training.sft_collator import DEFAULT_SYSTEM_PREFIX
 
 
@@ -141,3 +142,91 @@ def generate_with_fact_guard(
         "last_candidate": last_output,
         "guard": last_guard,
     }
+
+
+def _find_first_slop_trigger(
+    text: str,
+    extra_slop_phrases: Sequence[str] = (),
+) -> Optional[Tuple[int, str]]:
+    """定位文本中最早出现的 AI 腔短语及其起始字符偏移（用于回溯分叉点）。"""
+    best_pos: Optional[int] = None
+    best_phrase = ""
+    for pat in _COMPILED_AI_CLICHES:
+        m = pat.search(text)
+        if m is not None and (best_pos is None or m.start() < best_pos):
+            best_pos = m.start()
+            best_phrase = m.group(0)
+    for phrase in extra_slop_phrases:
+        if not phrase:
+            continue
+        idx = text.find(phrase)
+        if idx != -1 and (best_pos is None or idx < best_pos):
+            best_pos = idx
+            best_phrase = phrase
+    if best_pos is None:
+        return None
+    return best_pos, best_phrase
+
+
+@dataclass
+class AntislopBacktrackSampler:
+    """轻量 Antislop 回溯采样器（对标 antislop-vllm + FTPO 分叉 pair 构造思想）。
+
+    工作流：
+    1. 检查当前生成文本是否触发 AI 腔短语（静态规则 + Auto-Slop Profiler 动态词表）；
+    2. 若触发，截取触发点之前的干净前缀 `prefix = text[:trigger_pos]`，调用 `continue_fn` 从分叉点重采；
+    3. 成功消除 AI 腔后，顺手记录一条 Token-Fork Preference Pair（前文完全一致、仅在分叉后续不同），
+       可直接回流用于 FTPO / 局部偏好微调。
+    """
+
+    extra_slop_phrases: Tuple[str, ...] = ()
+    max_backtracks: int = 3
+
+    def sample_with_backtracking(
+        self,
+        initial_text: str,
+        continue_fn: Callable[[str, str, int], str],
+    ) -> Dict[str, Any]:
+        """对 `initial_text` 执行有界回溯去 AI 腔采样，并返回可选的分叉偏好对。"""
+        current = initial_text
+        backtracks = 0
+        fork_pairs: List[Dict[str, Any]] = []
+
+        for attempt in range(1, self.max_backtracks + 1):
+            hit = _find_first_slop_trigger(current, self.extra_slop_phrases)
+            if hit is None:
+                return {
+                    "text": current,
+                    "clean": True,
+                    "backtracks": backtracks,
+                    "fork_pairs": fork_pairs,
+                }
+
+            pos, phrase = hit
+            prefix = current[:pos]
+            rejected_cont = current[pos:]
+            new_cont = continue_fn(prefix, phrase, attempt)
+            candidate = prefix + new_cont
+            backtracks += 1
+
+            # 若新续写未再命中该短语，记录一条高信噪比 Token 分叉偏好对
+            if phrase not in new_cont and new_cont.strip() != rejected_cont.strip():
+                fork_pairs.append(
+                    {
+                        "prefix": prefix,
+                        "trigger_phrase": phrase,
+                        "rejected_continuation": rejected_cont,
+                        "chosen_continuation": new_cont,
+                    }
+                )
+            current = candidate
+
+        remaining = _find_first_slop_trigger(current, self.extra_slop_phrases)
+        return {
+            "text": current,
+            "clean": remaining is None,
+            "backtracks": backtracks,
+            "remaining_trigger": remaining[1] if remaining else None,
+            "fork_pairs": fork_pairs,
+        }
+

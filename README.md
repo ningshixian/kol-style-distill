@@ -88,45 +88,61 @@ flowchart LR
 
 ---
 
-## 6. 快速复现（3 行 `--dry-run` 验收）
+## 6. V3 前沿演进模块（2025–2026 对标落地）
 
-无需 GPU、无需外部 API Key，在仓库根目录执行以下命令即可跑通核心单测与全链路冒烟验证：
+在完成 SFT + SPIN DPO 主链路的基础上，仓库进一步引入了 4 个前沿后训练与评测模块（均已内置纯 CPU `--dry-run` 验证与单元测试）：
+
+1. **Hybrid Rubric-GRPO 在线 RL**（[`grpo_rewards.py`](src/training/grpo_rewards.py)、[`train_grpo.py`](src/training/train_grpo.py)、[`grpo_qwen7b_rubric.yaml`](configs/grpo_qwen7b_rubric.yaml)）：对标 RLVR / Rubrics as Rewards (RaR) 范式，将确定性双向事实保真升级为乘法硬门控（`fail_multiplier=0.20`，实测 100% 拦截编造参数的 Reward Hacking），叠加风格节奏对齐、去 AI 味衰减分与 5 项动态实例级 Rubric，实现可微 Clipped Surrogate + Schulman 无偏 KL 近似，并直接兼容 `trl.GRPOTrainer`。
+2. **Auto-Slop Profiler & Antislop 回溯采样**（[`slop_profiler.py`](src/feature_extraction/slop_profiler.py)、[`inference_contract.py`](src/training/inference_contract.py)）：对标 `auto-antislop` / `antislop-vllm`，基于带 Dirichlet 先验的 Log-Odds Z-Score 自动从语料差分中挖掘模型特有 AI 腔 n-gram；推理侧提供 `AntislopBacktrackSampler`，命中 AI 腔时精确回溯至分叉点重采，并顺手产出 Token 分叉级 `(chosen, rejected)` 极难负样本对（FTPO 思想）。
+3. **Bradley-Terry Elo 排行榜与帕累托前沿评测**（[`elo_leaderboard.py`](src/evaluation/elo_leaderboard.py)）：对标 `EQ-Bench` / `WritingBench`，将多模型全组合双序 SBS 盲评聚合为带 95% Bootstrap 置信区间的 Elo 排行榜，并联合 `Elo (↑)`、`Factual Fidelity (↑)`、`Slop Index (↓)` 标记帕累托前沿最优模型。
+4. **Activation Steering 对照基线与失败案例归因库**（[`steering_baseline.py`](src/experiments/steering_baseline.py)、[`FAILURE_ANALYSIS.md`](docs/FAILURE_ANALYSIS.md)）：对标 `persona_vectors` / `EasySteer`，实现对比均值差 De-AI 向量提取与范数保持 PyTorch Forward Hook；并在归因库中系统沉淀 4 类后训练失效案例、四条技术路线选型矩阵与公开语料复现协议。
+
+---
+
+## 7. 快速复现（`--dry-run` 全链路验收）
+
+无需 GPU、无需外部 API Key，在仓库根目录执行以下命令即可跑通核心单测与 V2/V3 全链路冒烟验证：
 
 ```bash
-# 1. 运行 4 组核心单元测试（Loss Mask、保真与防泄露、DPO 平衡、双盲 AB 换序与 Kappa）
+# 1. 运行全部单元测试（V2 核心链路 + V3 前沿模块）
 pytest tests/ -v
 
-# 2. 一键冒烟：数据解耦 → 保真切分 → SPIN-DPO 构造 → SFT/DPO 校验 → 四维与双盲评测
-python3 src/data_pipeline/semantic_decouple.py --input data/sample_20.jsonl --dry-run && \
-python3 src/data_pipeline/clean_and_verify.py --input data/sample_20.jsonl --dry-run && \
-python3 src/data_pipeline/build_dpo_pairs.py --input data/sample_20.jsonl --dry-run
+# 2. 一键冒烟：数据解耦 → 保真切分 → SPIN-DPO → SFT/DPO/GRPO → Auto-Slop / Elo / Steering
+python3 -m src.data_pipeline.semantic_decouple --input data/sample_20.jsonl --dry-run && \
+python3 -m src.data_pipeline.clean_and_verify --input data/sample_20.jsonl --dry-run && \
+python3 -m src.data_pipeline.build_dpo_pairs --input data/sample_20.jsonl --dry-run
 
-python3 src/training/train_sft.py --config configs/sft_qwen7b_lora.yaml --dry-run && \
-python3 src/training/train_dpo.py --config configs/dpo_qwen7b_stable.yaml --dry-run && \
-python3 src/evaluation/objective_metrics.py --input data/sample_20.jsonl --dry-run && \
-python3 src/evaluation/judge_sbs.py --input data/sample_20.jsonl --dry-run
+python3 -m src.training.train_sft --config configs/sft_qwen7b_lora.yaml --dry-run && \
+python3 -m src.training.train_dpo --config configs/dpo_qwen7b_stable.yaml --dry-run && \
+python3 -m src.training.train_grpo --config configs/grpo_qwen7b_rubric.yaml --mode dry-run && \
+python3 -m src.feature_extraction.slop_profiler --input data/sample_20.jsonl --top-k 10 && \
+python3 -m src.evaluation.elo_leaderboard --input data/sample_20.jsonl --dry-run && \
+python3 -m src.experiments.steering_baseline --mode dry-run
 ```
 
 ---
 
-## 7. 目录结构
+## 8. 目录结构
 
 ```text
 kol-style-distill/
-├── README.md                          # 项目全景、开源边界对照表、超参取舍与 dry-run 复现命令
+├── README.md                          # 项目全景、开源边界对照表、V3 前沿演进与 dry-run 复现命令
 ├── docs/
-│   └── TECHNICAL_DESIGN.md            # 详尽技术设计文档（数学推导、工程决策、模拟演练实测与面试 Q&A）
+│   ├── TECHNICAL_DESIGN.md            # 详尽技术设计文档（数学推导、工程决策、模拟演练实测与面试 Q&A）
+│   └── FAILURE_ANALYSIS.md            # 4 类后训练失败案例归因库、四维技术选型矩阵与公开语料复现协议
 ├── configs/
 │   ├── sft_qwen7b_lora.yaml           # SFT 配置（Qwen2.5-7B-Instruct, r=16, loss mask, packing 说明）
-│   └── dpo_qwen7b_stable.yaml         # DPO 止崩与防坍缩配置（beta=0.25, lr=5e-7, epoch=1, length_norm）
+│   ├── dpo_qwen7b_stable.yaml         # DPO 止崩与防坍缩配置（beta=0.25, lr=5e-7, epoch=1, length_norm）
+│   └── grpo_qwen7b_rubric.yaml        # V3 Hybrid Rubric-GRPO 在线 RL 配置（Hard Fact Gate + 无偏 KL）
 ├── data/
 │   └── sample_20.jsonl                # 20 条完全虚构的消费/科技脱敏样例
 ├── src/
-│   ├── feature_extraction/            # 18+ 维社媒文风指纹与 Style_Control_Token（含 CAT-LLM 边界说明）
+│   ├── feature_extraction/            # 18+ 维社媒文风指纹、Style_Control_Token 与 Auto-Slop Profiler
 │   ├── data_pipeline/                 # 5 模板反向污染、确定性保真与防泄露切分、SPIN-DPO 偏好对构造
-│   ├── training/                      # 严格 -100 Loss Mask Collator、SFT 与 DPO 止崩/防坍缩训练入口
-│   └── evaluation/                    # 四维客观指标、强制 AB 换序双盲 Judge、Cohen's Kappa 校准报告
+│   ├── training/                      # Loss Mask Collator、SFT/DPO/GRPO 训练入口与 Antislop 回溯推理契约
+│   ├── evaluation/                    # 四维客观指标、双盲 SBS、Kappa 校准与 Bradley-Terry Elo 帕累托榜
+│   └── experiments/                   # Activation Steering (De-AI Persona Vector) 轻量对照基线
 ├── third_party/
 │   └── CAT-LLM/                       # 开源参考隔离目录（仅保留论文 README 与 All_style_define.py 署名归属）
-└── tests/                             # 覆盖 Loss Mask、保真切分、DPO 平衡与双盲换序的单元测试
+└── tests/                             # 覆盖 V2 核心链路与 V3 前沿模块的完整单元测试
 ```
