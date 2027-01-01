@@ -165,9 +165,16 @@ def run_live_training(cfg: Dict[str, Any], repo_root: Path) -> None:
             "本地 CPU 校验请使用 --dry-run。"
         ) from exc
 
+    import importlib.util
+
     model_name = cfg["model"]["name_or_path"]
     use_fa2 = bool(cfg["model"].get("use_flash_attention_2", False))
     packing = bool(cfg["data"].get("packing", False))
+    if use_fa2 and importlib.util.find_spec("flash_attn") is None:
+        if packing:
+            raise RuntimeError("未安装 flash_attn 且开启了 packing=True，拒绝静默退化以防跨样本串味。")
+        print("[train_sft] flash_attn 未安装，且 packing=False，自动降级至 SDPA 后端。")
+        use_fa2 = False
     if packing and not use_fa2:
         raise RuntimeError("非 FlashAttention2 后端禁止开启 packing=True，否则会导致跨样本注意力串味。")
 
