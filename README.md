@@ -1,6 +1,7 @@
 # kol-style-distill：社媒 KOL 文风蒸馏与去 AI 味后训练工程闭环
 
 [![CI](https://github.com/ningshixian/kol-style-distill/actions/workflows/ci.yml/badge.svg)](https://github.com/ningshixian/kol-style-distill/actions/workflows/ci.yml)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ningshixian/kol-style-distill/blob/main/notebooks/colab_a100_public_ablation.ipynb)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![Base Model](https://img.shields.io/badge/base-Qwen2.5--7B--Instruct-purple.svg)
 
@@ -79,6 +80,21 @@ flowchart LR
 | **防坍缩 Self-BLEU-4**（异质长评 `objective_metrics.py`） | `~2.71 小时`（$O(N^2L)$ 外推） | **`1.72 s`**（Top-2 `str` 切片，零顺序敏感） | **~5,669x** |
 | **文风分类器 ROC-AUC**（`objective_metrics.py`） | `~2.26 s`（$O(N_+N_-)$ 外推） | **`6.62 ms`**（$O(N\log N)$ Rank-Sum） | **~341x** |
 | **双盲 SBS `--both-orders`**（`judge_sbs.py`） | `3N` 次调用 | **`2N` 次调用**（复用首轮结果 + 异步并发） | **直省 33% 费用** |
+
+### 4.3 公开语料真实 GPU 端到端实证（NVIDIA L4 23.7GB × `Qwen2.5-7B-Instruct` bf16）
+
+为验证整套后训练代码在真实 GPU 上的零报错端到端收敛能力，我们在 **Google Colab NVIDIA L4 (23.7GB, 原生 `bf16`)** 上使用完全公开无版权争议中文语料（`ChnSentiCorp` 240 条真实点评 + `alpaca-zh` 120 条通用指令 Replay）实跑了完整的 `SFT → SPIN 负样本生成 → DPO 消融 → Hybrid Rubric-GRPO` 链路（原始聚合日志见 [`assets/public_l4_7b_metrics.json`](assets/public_l4_7b_metrics.json)，一键复现 Notebook 见 [`notebooks/colab_a100_public_ablation.ipynb`](notebooks/colab_a100_public_ablation.ipynb)）：
+
+| 阶段（`Qwen/Qwen2.5-7B-Instruct` bf16, LoRA `r=16`） | 实测关键指标 | 耗时（L4 单卡） |
+| :--- | :--- | :---: |
+| **Stage 1: 受控 SFT**（`-100` Loss Mask + 10% Replay） | Loss 从 `1.460` 稳定收敛至最低 `0.208`（2 Epoch 均 Loss `0.549`） | `256.2 s` |
+| **SPIN On-Policy 生成 + Stage 2 DPO 消融** | 批量生成 96 条真实 SFT 候选并合并 Ref 跑通 `beta=0.1` vs `beta=0.25+RPO`（`mean_token_accuracy=0.644`） | `~65 s` |
+| **Stage 3: V3 Hybrid Rubric-GRPO**（`G=4` 在线采样） | 16 步在线 RL 均平稳收敛：`KL ∈ [0.000755, 0.001996]`、策略熵稳定在 `0.69–0.79`、`frac_reward_zero_std=0.0`、零截断 | `175.7 s` |
+
+<p align="center">
+  <img src="assets/sft_loss_l4_7b.svg" alt="Stage 1 SFT Loss Real GPU Run" width="49%" />
+  <img src="assets/grpo_reward_l4_7b.svg" alt="Stage 3 Hybrid Rubric-GRPO Real GPU Run" width="49%" />
+</p>
 
 ---
 

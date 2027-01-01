@@ -1,0 +1,237 @@
+{
+  "synthetic_demo": false,
+  "hardware": {
+    "gpu_name": "NVIDIA L4",
+    "vram_gb": 23.7,
+    "use_bf16": true,
+    "base_model": "Qwen/Qwen2.5-7B-Instruct"
+  },
+  "dataset": "public ChnSentiCorp (240 reviews) + alpaca-zh (120 general replay)",
+  "sft": {
+    "steps": 17,
+    "initial_loss": 1.4601,
+    "min_loss": 0.2084,
+    "final_train_loss": 0.5489,
+    "train_runtime_sec": 256.2,
+    "curve": [
+      {
+        "step": 2,
+        "loss": 1.4601
+      },
+      {
+        "step": 4,
+        "loss": 1.1055
+      },
+      {
+        "step": 6,
+        "loss": 0.7896
+      },
+      {
+        "step": 8,
+        "loss": 0.3948
+      },
+      {
+        "step": 10,
+        "loss": 0.3175
+      },
+      {
+        "step": 12,
+        "loss": 0.3272
+      },
+      {
+        "step": 14,
+        "loss": 0.6478
+      },
+      {
+        "step": 16,
+        "loss": 0.4353
+      },
+      {
+        "step": 18,
+        "loss": 0.6349
+      },
+      {
+        "step": 20,
+        "loss": 0.5179
+      },
+      {
+        "step": 22,
+        "loss": 0.4041
+      },
+      {
+        "step": 24,
+        "loss": 0.4421
+      },
+      {
+        "step": 26,
+        "loss": 0.3209
+      },
+      {
+        "step": 28,
+        "loss": 0.2827
+      },
+      {
+        "step": 30,
+        "loss": 0.2084
+      },
+      {
+        "step": 32,
+        "loss": 0.4607
+      },
+      {
+        "step": 34,
+        "loss": 0.5816
+      }
+    ]
+  },
+  "dpo_ablation_smoke": {
+    "collapse_beta01_lr1e6": {
+      "entropy": 1.5948152542114258,
+      "epoch": 1.0,
+      "logits/chosen": -0.3486629388574498,
+      "logits/rejected": -0.5682178393073332,
+      "logps/chosen": -127.17582321166992,
+      "logps/rejected": -126.09942626953125,
+      "mean_token_accuracy": 0.6437921971082687,
+      "num_tokens": 1713.0,
+      "rewards/accuracies": 0.0,
+      "rewards/chosen": 0.009135866072028875,
+      "rewards/margins": -0.02843384351581335,
+      "rewards/rejected": 0.03756970912218094,
+      "step": 1,
+      "total_flos": 85223445780480.0,
+      "train_loss": 0.7074757814407349,
+      "train_runtime": 5.3915,
+      "train_samples_per_second": 0.556,
+      "train_steps_per_second": 0.185
+    },
+    "stable_beta025_lr5e7_rpo": {
+      "entropy": 1.5948152542114258,
+      "epoch": 1.0,
+      "logits/chosen": -0.3486629388574498,
+      "logits/rejected": -0.5682178393073332,
+      "logps/chosen": -127.17582321166992,
+      "logps/rejected": -126.09942626953125,
+      "mean_token_accuracy": 0.6437921971082687,
+      "num_tokens": 1713.0,
+      "rewards/accuracies": 0.0,
+      "rewards/chosen": 0.022839665412902832,
+      "rewards/margins": -0.07108460366725922,
+      "rewards/rejected": 0.09392426908016205,
+      "step": 1,
+      "total_flos": 85223445780480.0,
+      "train_loss": 0.7293872833251953,
+      "train_runtime": 5.1728,
+      "train_samples_per_second": 0.58,
+      "train_steps_per_second": 0.193
+    }
+  },
+  "grpo": {
+    "steps": 16,
+    "mean_reward_avg": 0.7381,
+    "max_reward": 0.8478,
+    "kl_range": [
+      0.000755,
+      0.001996
+    ],
+    "train_runtime_sec": 175.7,
+    "curve": [
+      {
+        "step": 1,
+        "reward": 0.8117,
+        "entropy": 0.7199,
+        "kl": 0.000843
+      },
+      {
+        "step": 2,
+        "reward": 0.722,
+        "entropy": 0.7497,
+        "kl": 0.000755
+      },
+      {
+        "step": 3,
+        "reward": 0.6025,
+        "entropy": 0.7446,
+        "kl": 0.001429
+      },
+      {
+        "step": 4,
+        "reward": 0.8478,
+        "entropy": 0.7136,
+        "kl": 0.001057
+      },
+      {
+        "step": 5,
+        "reward": 0.7865,
+        "entropy": 0.7863,
+        "kl": 0.001359
+      },
+      {
+        "step": 6,
+        "reward": 0.7577,
+        "entropy": 0.6944,
+        "kl": 0.001374
+      },
+      {
+        "step": 7,
+        "reward": 0.7452,
+        "entropy": 0.6165,
+        "kl": 0.001447
+      },
+      {
+        "step": 8,
+        "reward": 0.6966,
+        "entropy": 0.7169,
+        "kl": 0.001996
+      },
+      {
+        "step": 9,
+        "reward": 0.7856,
+        "entropy": 0.6342,
+        "kl": 0.001254
+      },
+      {
+        "step": 10,
+        "reward": 0.3377,
+        "entropy": 0.594,
+        "kl": 0.001042
+      },
+      {
+        "step": 11,
+        "reward": 0.834,
+        "entropy": 0.583,
+        "kl": 0.0012
+      },
+      {
+        "step": 12,
+        "reward": 0.8056,
+        "entropy": 0.6595,
+        "kl": 0.001447
+      },
+      {
+        "step": 13,
+        "reward": 0.8421,
+        "entropy": 0.5923,
+        "kl": 0.001032
+      },
+      {
+        "step": 14,
+        "reward": 0.7721,
+        "entropy": 0.743,
+        "kl": 0.001063
+      },
+      {
+        "step": 15,
+        "reward": 0.6543,
+        "entropy": 0.7449,
+        "kl": 0.001416
+      },
+      {
+        "step": 16,
+        "reward": 0.8089,
+        "entropy": 0.5937,
+        "kl": 0.001551
+      }
+    ]
+  }
+}

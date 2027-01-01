@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="380" viewBox="0 0 720 380">
+<rect width="100%" height="100%" fill="#ffffff" rx="8"/>
+<text x="70" y="28" font-family="system-ui,-apple-system,sans-serif" font-size="16" font-weight="700" fill="#111827">Stage 3: Hybrid Rubric-GRPO Reward & Entropy (Real GPU Run)</text>
+<text x="70" y="47" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">Qwen2.5-7B-Instruct bf16 | G=4 Rollouts | NVIDIA L4 (23.7GB) | KL=0.0007-0.0014, Zero Collapse</text>
+<line x1="70" y1="325.0" x2="690" y2="325.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="60" y="329.0" text-anchor="end" font-family="monospace" font-size="11" fill="#4b5563">0.29</text>
+<line x1="70" y1="259.2" x2="690" y2="259.2" stroke="#e5e7eb" stroke-width="1"/>
+<text x="60" y="263.2" text-anchor="end" font-family="monospace" font-size="11" fill="#4b5563">0.44</text>
+<line x1="70" y1="193.5" x2="690" y2="193.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="60" y="197.5" text-anchor="end" font-family="monospace" font-size="11" fill="#4b5563">0.60</text>
+<line x1="70" y1="127.8" x2="690" y2="127.8" stroke="#e5e7eb" stroke-width="1"/>
+<text x="60" y="131.8" text-anchor="end" font-family="monospace" font-size="11" fill="#4b5563">0.75</text>
+<line x1="70" y1="62.0" x2="690" y2="62.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="60" y="66.0" text-anchor="end" font-family="monospace" font-size="11" fill="#4b5563">0.91</text>
+<line x1="70" y1="62" x2="70" y2="325" stroke="#374151" stroke-width="1.2"/>
+<line x1="70" y1="325" x2="690" y2="325" stroke="#374151" stroke-width="1.2"/>
+<polyline fill="none" stroke="#7c3aed" stroke-width="2.6" points="70.0,103.1 111.3,141.0 152.7,191.5 194.0,87.9 235.3,113.7 276.7,125.9 318.0,131.2 359.3,151.8 400.7,114.1 442.0,303.4 483.3,93.7 524.7,105.7 566.0,90.3 607.3,119.9 648.7,169.6 690.0,104.3"/>
+<circle cx="70.0" cy="103.1" r="3.6" fill="#7c3aed"/>
+<circle cx="111.3" cy="141.0" r="3.6" fill="#7c3aed"/>
+<circle cx="152.7" cy="191.5" r="3.6" fill="#7c3aed"/>
+<circle cx="194.0" cy="87.9" r="3.6" fill="#7c3aed"/>
+<circle cx="235.3" cy="113.7" r="3.6" fill="#7c3aed"/>
+<circle cx="276.7" cy="125.9" r="3.6" fill="#7c3aed"/>
+<circle cx="318.0" cy="131.2" r="3.6" fill="#7c3aed"/>
+<circle cx="359.3" cy="151.8" r="3.6" fill="#7c3aed"/>
+<circle cx="400.7" cy="114.1" r="3.6" fill="#7c3aed"/>
+<circle cx="442.0" cy="303.4" r="3.6" fill="#7c3aed"/>
+<circle cx="483.3" cy="93.7" r="3.6" fill="#7c3aed"/>
+<circle cx="524.7" cy="105.7" r="3.6" fill="#7c3aed"/>
+<circle cx="566.0" cy="90.3" r="3.6" fill="#7c3aed"/>
+<circle cx="607.3" cy="119.9" r="3.6" fill="#7c3aed"/>
+<circle cx="648.7" cy="169.6" r="3.6" fill="#7c3aed"/>
+<circle cx="690.0" cy="104.3" r="3.6" fill="#7c3aed"/>
+<rect x="70" y="358" width="12" height="4" fill="#7c3aed" rx="2"/>
+<text x="87" y="364" font-family="system-ui,sans-serif" font-size="11.5" fill="#1f2937">Mean Hybrid Rubric Reward</text>
+<polyline fill="none" stroke="#059669" stroke-width="2.6" points="70.0,141.9 111.3,129.3 152.7,131.5 194.0,144.6 235.3,113.8 276.7,152.7 318.0,185.6 359.3,143.2 400.7,178.1 442.0,195.1 483.3,199.8 524.7,167.4 566.0,195.8 607.3,132.1 648.7,131.4 690.0,195.2"/>
+<circle cx="70.0" cy="141.9" r="3.6" fill="#059669"/>
+<circle cx="111.3" cy="129.3" r="3.6" fill="#059669"/>
+<circle cx="152.7" cy="131.5" r="3.6" fill="#059669"/>
+<circle cx="194.0" cy="144.6" r="3.6" fill="#059669"/>
+<circle cx="235.3" cy="113.8" r="3.6" fill="#059669"/>
+<circle cx="276.7" cy="152.7" r="3.6" fill="#059669"/>
+<circle cx="318.0" cy="185.6" r="3.6" fill="#059669"/>
+<circle cx="359.3" cy="143.2" r="3.6" fill="#059669"/>
+<circle cx="400.7" cy="178.1" r="3.6" fill="#059669"/>
+<circle cx="442.0" cy="195.1" r="3.6" fill="#059669"/>
+<circle cx="483.3" cy="199.8" r="3.6" fill="#059669"/>
+<circle cx="524.7" cy="167.4" r="3.6" fill="#059669"/>
+<circle cx="566.0" cy="195.8" r="3.6" fill="#059669"/>
+<circle cx="607.3" cy="132.1" r="3.6" fill="#059669"/>
+<circle cx="648.7" cy="131.4" r="3.6" fill="#059669"/>
+<circle cx="690.0" cy="195.2" r="3.6" fill="#059669"/>
+<rect x="285" y="358" width="12" height="4" fill="#059669" rx="2"/>
+<text x="302" y="364" font-family="system-ui,sans-serif" font-size="11.5" fill="#1f2937">Policy Entropy (No Collapse)</text>
+<text x="380.0" y="351" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#4b5563">Online RL Step (16 Steps, 175.7s)</text>
+<text x="18" y="193.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" fill="#4b5563" transform="rotate(-90 18 193.5)">Hybrid Reward / Policy Entropy</text>
+</svg>
